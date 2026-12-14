@@ -1,0 +1,11 @@
+{
+  "good_cases": [
+    "3006.jpg",
+    "25.jpg",
+    "3032.jpg"
+  ],
+  "failure_cases": [
+    "2033.jpg",
+    "2023.jpg"
+  ]
+}

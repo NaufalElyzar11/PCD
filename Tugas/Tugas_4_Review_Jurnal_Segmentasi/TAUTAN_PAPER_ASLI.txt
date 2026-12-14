@@ -1,0 +1,26 @@
+TAUTAN ARTIKEL ASLI (REVIEW 4 PAPER SEGMENTASI CITRA PCB)
+Disusun oleh: Naufal Elyzar (NIM: 2310817210019)
+
+1. Li, Z., & Liu, X. (2024)
+   Judul  : Soldering Defect Segmentation Method for PCB on Improved UNet
+   Jurnal : Applied Sciences, 14(16), 7370 (Terindeks Scopus, Open Access)
+   DOI    : https://doi.org/10.3390/app14167370
+   PDF    : https://www.mdpi.com/2076-3417/14/16/7370/pdf
+
+2. Kong, D., Hu, X., Gong, Z., & Zhang, D. (2024)
+   Judul  : Segmentation of void defects in X-ray images of chip solder joints based on PCB-DeepLabV3 algorithm
+   Jurnal : Scientific Reports, 14, 11925 (Terindeks Scopus, Open Access)
+   DOI    : https://doi.org/10.1038/s41598-024-61643-w
+   PDF    : https://www.nature.com/articles/s41598-024-61643-w.pdf
+
+3. Li, Y., et al. (2024)
+   Judul  : Industry-Oriented Detection Method of PCBA Defects Using Semantic Segmentation Models
+   Jurnal : IEEE/CAA Journal of Automatica Sinica, 11(6), 1438-1446 (Terindeks Scopus)
+   DOI    : https://doi.org/10.1109/JAS.2024.124422
+   Laman  : https://www.ieee-jas.net/en/article/doi/10.1109/JAS.2024.124422
+
+4. Guo, Q., Chen, Y., Zhu, Y., & Chen, D. (2025)
+   Judul  : CM-UNetv2: An Enhanced Semantic Segmentation Model for Precise PCB Defect Detection and Boundary Restoration
+   Jurnal : Sensors, 25(16), 4919 (Terindeks Scopus, Open Access)
+   DOI    : https://doi.org/10.3390/s25164919
+   PDF    : https://www.mdpi.com/1424-8220/25/16/4919/pdf

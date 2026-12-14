@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FloodLab PCD: Meja Kerja Segmentasi Genangan Banjir</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#optical-stage">Lewati ke kanvas inspeksi</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-brand">
+        <img
+          src="/assets/logo_ulm.png"
+          alt="Logo Universitas Lambung Mangkurat"
+          class="masthead-logo"
+          width="36"
+          height="36"
+        >
+        <div class="masthead-titles">
+          <h1 class="masthead-title">FloodLab PCD</h1>
+          <p class="masthead-byline">Naufal Elyzar (2310817210019) &middot; TI FT ULM &middot; Segmentasi CIE L*a*b* + K-Means</p>
+        </div>
+      </div>
+
+      <nav class="masthead-nav" aria-label="Tampilan utama meja kerja">
+        <div class="masthead-tabs" role="tablist" aria-label="Pilih mode tampilan">
+          <button
+            id="tab-inspect"
+            type="button"
+            class="mast-tab is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="view-inspect"
+          >Inspeksi Citra</button>
+          <button
+            id="tab-pipeline"
+            type="button"
+            class="mast-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="view-pipeline"
+          >6 Tahap Pipa</button>
+          <button
+            id="tab-compare"
+            type="button"
+            class="mast-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="view-compare"
+          >Bandingkan 6 Metode</button>
+        </div>
+        <button id="btn-download-overlay" type="button" class="btn-print" disabled>
+          Unduh Overlay PNG
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="workbench" class="workbench">
+    <aside class="specimen-rail" aria-label="Panel sumber citra dan parameter pengolahan">
+      <section class="rail-section" aria-labelledby="heading-source">
+        <div class="rail-section-head">
+          <span class="section-index">01</span>
+          <h2 id="heading-source" class="rail-heading">Sumber Citra</h2>
+        </div>
+
+        <div class="rail-tabs" role="tablist" aria-label="Pilih sumber citra">
+          <button
+            type="button"
+            class="rail-tab is-active"
+            data-source-tab="presets"
+            role="tab"
+            aria-selected="true"
+            aria-controls="source-panel-presets"
+          >Poster (5)</button>
+          <button
+            type="button"
+            class="rail-tab"
+            data-source-tab="dataset"
+            role="tab"
+            aria-selected="false"
+            aria-controls="source-panel-dataset"
+          >Uji (232)</button>
+          <button
+            type="button"
+            class="rail-tab"
+            data-source-tab="upload"
+            role="tab"
+            aria-selected="false"
+            aria-controls="source-panel-upload"
+          >Unggah</button>
+        </div>
+
+        <div id="source-panel-presets" class="source-panel" role="tabpanel">
+          <div id="preset-list" class="specimen-list"></div>
+        </div>
+
+        <div id="source-panel-dataset" class="source-panel is-hidden" role="tabpanel">
+          <label for="dataset-search" class="field-label">Cari nama citra uji</label>
+          <input
+            id="dataset-search"
+            type="search"
+            class="field-input"
+            placeholder="Contoh: 25.jpg atau 3006"
+            autocomplete="off"
+          >
+
+          <label for="dataset-select" class="field-label">Daftar 232 citra uji</label>
+          <select id="dataset-select" class="field-select"></select>
+
+          <div class="stepper-grid">
+            <button id="btn-prev-img" type="button" class="btn-outline">Sebelumnya</button>
+            <button id="btn-next-img" type="button" class="btn-outline">Berikutnya</button>
+          </div>
+          <p id="dataset-counter" class="field-note">Memuat katalog citra uji...</p>
+        </div>
+
+        <div id="source-panel-upload" class="source-panel is-hidden" role="tabpanel">
+          <div class="upload-field">
+            <label for="upload-image-input" class="field-label">Foto udara banjir (JPG, PNG, BMP)</label>
+            <input id="upload-image-input" type="file" accept="image/*" class="field-file">
+            <p id="upload-image-status" class="field-note">Belum ada citra yang dipilih.</p>
+          </div>
+
+          <div class="upload-field">
+            <label for="upload-mask-input" class="field-label">Mask Ground-Truth (opsional)</label>
+            <input id="upload-mask-input" type="file" accept="image/*" class="field-file">
+            <p id="upload-mask-status" class="field-note">Unggah jika ingin melihat Error Map TP/FP/FN.</p>
+          </div>
+
+          <button id="btn-clear-upload" type="button" class="btn-outline btn-full is-hidden">Hapus Berkas Unggahan</button>
+        </div>
+      </section>
+
+      <section class="rail-section" aria-labelledby="heading-params">
+        <div class="rail-section-head">
+          <span class="section-index">02</span>
+          <h2 id="heading-params" class="rail-heading">Metode &amp; Parameter</h2>
+        </div>
+
+        <label for="method-select" class="field-label">Skenario segmentasi</label>
+        <select id="method-select" class="field-select"></select>
+
+        <div class="param-row">
+          <div class="param-head">
+            <label for="param-clip" class="field-label">CLAHE Clip Limit (L*)</label>
+            <output id="val-clip" class="mono-readout" for="param-clip">2.0</output>
+          </div>
+          <input id="param-clip" type="range" min="0.5" max="5.0" step="0.5" value="2.0" class="param-range">
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <label for="param-median" class="field-label">Kernel Median Filter</label>
+            <output id="val-median" class="mono-readout" for="param-median">5 x 5</output>
+          </div>
+          <input id="param-median" type="range" min="0" max="7" step="1" value="5" class="param-range">
+        </div>
+
+        <div class="param-pair">
+          <div class="param-row">
+            <div class="param-head">
+              <label for="param-close" class="field-label">Closing</label>
+              <output id="val-close" class="mono-readout" for="param-close">7 x 7</output>
+            </div>
+            <input id="param-close" type="range" min="0" max="11" step="1" value="7" class="param-range">
+          </div>
+
+          <div class="param-row">
+            <div class="param-head">
+              <label for="param-open" class="field-label">Opening</label>
+              <output id="val-open" class="mono-readout" for="param-open">5 x 5</output>
+            </div>
+            <input id="param-open" type="range" min="0" max="11" step="1" value="5" class="param-range">
+          </div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head">
+            <label for="param-alpha" class="field-label">Bobot Gradien (alpha)</label>
+            <output id="val-alpha" class="mono-readout" for="param-alpha">0.50</output>
+          </div>
+          <input id="param-alpha" type="range" min="0.0" max="1.0" step="0.1" value="0.5" class="param-range">
+        </div>
+
+        <div class="param-actions">
+          <button id="btn-run" type="button" class="btn-accent">Proses Citra</button>
+          <button id="btn-reset" type="button" class="btn-outline">Reset</button>
+        </div>
+
+        <p class="shortcut-note">Pintasan: tombol 1-5 ganti lapisan, [ atau ] ganti citra, Esc tutup zoom.</p>
+      </section>
+    </aside>
+
+    <main id="optical-stage" class="center-stage" tabindex="-1">
+      <div id="status-banner" class="banner banner-status is-hidden" role="status" aria-live="polite"></div>
+      <div id="error-banner" class="banner banner-error is-hidden" role="alert"></div>
+
+      <section id="empty-upload-state" class="empty-canvas is-hidden" aria-live="polite">
+        <p class="empty-kicker">Mode Unggah Citra Bebas</p>
+        <h2>Belum Ada Berkas Citra Dipilih</h2>
+        <p>Pilih foto drone atau citra udara banjir berformat JPG, PNG, atau BMP untuk menjalankan segmentasi CIE L*a*b* + K-Means dan ekstraksi Masked GLCM secara langsung.</p>
+        <button id="btn-empty-pick-file" type="button" class="btn-accent">Pilih Berkas Citra</button>
+      </section>
+
+      <div id="view-inspect" class="inspect-view" role="tabpanel" aria-labelledby="tab-inspect">
+        <div class="stage-bar">
+          <div class="stage-bar-info">
+            <h2 class="specimen-title">
+              <span id="active-source-name">Memuat...</span>
+              <span id="active-source-badge" class="specimen-status is-hidden"></span>
+            </h2>
+            <p id="active-method-subtitle" class="specimen-sub">Menyiapkan pipa segmentasi...</p>
+          </div>
+          <div class="stage-bar-controls">
+            <div class="mode-toggle" role="group" aria-label="Mode kanvas perbandingan">
+              <button id="btn-mode-slider" type="button" class="seg-btn is-active" aria-pressed="true">Geser</button>
+              <button id="btn-mode-side" type="button" class="seg-btn" aria-pressed="false">2-Panel</button>
+            </div>
+            <button id="btn-zoom-right" type="button" class="btn-outline">Perbesar</button>
+          </div>
+        </div>
+
+        <div class="layer-strip" role="group" aria-label="Pilih lapisan hasil olahan">
+          <button type="button" class="layer-tab is-active" data-layer="overlay"><span class="key-num">1</span> Overlay Kontur</button>
+          <button type="button" class="layer-tab" data-layer="morph"><span class="key-num">2</span> Mask Morfologi</button>
+          <button type="button" class="layer-tab" data-layer="kmeans"><span class="key-num">3</span> Klaster K-Means</button>
+          <button type="button" class="layer-tab" data-layer="clahe"><span class="key-num">4</span> CIE L*a*b* + CLAHE</button>
+          <button type="button" class="layer-tab" data-layer="error_map" id="btn-layer-error"><span class="key-num">5</span> Error Map TP/FP/FN</button>
+        </div>
+
+        <div class="optical-well">
+          <div id="slider-canvas-wrap" class="slider-canvas-wrap">
+            <div id="compare-stage" class="compare-stage">
+              <img id="img-before" class="compare-img" alt="Citra asli 512 x 512 piksel">
+              <div id="compare-after-clip" class="compare-after-clip">
+                <img id="img-after" class="compare-img" alt="Citra hasil segmentasi genangan banjir">
+              </div>
+              <div id="compare-divider" class="compare-divider" aria-hidden="true">
+                <span class="divider-tab">&lsaquo;|&rsaquo;</span>
+              </div>
+              <span class="optical-label optical-label-left">Citra Asli</span>
+              <span id="caption-right" class="optical-label optical-label-right">Overlay Kontur</span>
+              <input
+                id="compare-slider"
+                type="range"
+                min="0"
+                max="100"
+                value="50"
+                class="compare-range"
+                aria-label="Geser garis pembanding antara Citra Asli dan Hasil Olahan"
+              >
+            </div>
+          </div>
+
+          <div id="side-by-side-wrap" class="side-by-side-wrap is-hidden">
+            <figure class="side-figure">
+              <figcaption class="side-caption">Citra Asli (512 x 512)</figcaption>
+              <img id="img-side-before" class="side-img" alt="Citra asli 512 x 512 piksel">
+            </figure>
+            <figure class="side-figure">
+              <figcaption id="side-caption-right" class="side-caption">Overlay Kontur</figcaption>
+              <img id="img-side-after" class="side-img" alt="Citra hasil segmentasi">
+            </figure>
+          </div>
+
+          <div id="error-legend" class="optical-legend is-hidden">
+            <span class="legend-entry"><span class="swatch swatch-tp"></span>TP: Genangan tepat</span>
+            <span class="legend-entry"><span class="swatch swatch-fp"></span>FP: Salah deteksi daratan</span>
+            <span class="legend-entry"><span class="swatch swatch-fn"></span>FN: Genangan terlewat</span>
+          </div>
+        </div>
+
+        <div class="filmstrip-dock" aria-label="Strip cepat 6 tahap pengolahan">
+          <div class="filmstrip-head">
+            <span class="filmstrip-title">Alur 6 Tahap Pipa</span>
+            <span class="filmstrip-hint">Klik tahap untuk membuka pratinjau penuh</span>
+          </div>
+          <div id="filmstrip-list" class="filmstrip-grid"></div>
+        </div>
+      </div>
+
+      <section id="view-pipeline" class="sheet-view is-hidden" role="tabpanel" aria-labelledby="tab-pipeline">
+        <div class="sheet-header">
+          <div>
+            <h2 class="specimen-title">Lembar 6 Tahap Pengolahan: <span id="pipeline-source-name">-</span></h2>
+            <p class="specimen-sub">Urutan lengkap dari prapemrosesan reduksi derau hingga peta kontur genangan banjir.</p>
+          </div>
+        </div>
+        <div id="pipeline-gallery" class="plate-grid"></div>
+      </section>
+
+      <section id="view-compare" class="sheet-view is-hidden" role="tabpanel" aria-labelledby="tab-compare">
+        <div class="sheet-header">
+          <div>
+            <h2 class="specimen-title">Perbandingan 6 Metode: <span id="compare-source-name">-</span></h2>
+            <p class="specimen-sub">2 baseline klasik, 2 ablasi ruang warna, dan 2 konfigurasi usulan pada citra yang sama.</p>
+          </div>
+          <div class="compare-mode-group" role="group" aria-label="Pilih jenis citra pada kartu perbandingan">
+            <button type="button" class="seg-btn is-active" data-cmp-mode="overlay">Overlay Kontur</button>
+            <button type="button" class="seg-btn" data-cmp-mode="mask">Mask Biner</button>
+            <button type="button" class="seg-btn" data-cmp-mode="error_map" id="btn-cmp-error">Error Map</button>
+          </div>
+        </div>
+        <div id="compare-grid" class="compare-gallery"></div>
+      </section>
+    </main>
+
+    <aside id="telemetry-rail" class="telemetry-rail" aria-label="Ringkasan hasil citra aktif">
+      <section class="tele-block">
+        <div class="rail-section-head">
+          <span class="section-index">A</span>
+          <h2 class="rail-heading">Estimasi Luas Genangan</h2>
+        </div>
+
+        <div class="fcr-figure">
+          <span id="metric-fcr-pred" class="fcr-numeral">-</span>
+          <span class="fcr-meta">rasio genangan (FCR) pada bingkai 512 x 512</span>
+        </div>
+
+        <div class="ruler-wrap">
+          <div class="ruler-track" aria-hidden="true">
+            <div id="fcr-bar-pred" class="ruler-fill"></div>
+            <div id="fcr-gt-marker" class="ruler-gt-marker is-hidden" title="Posisi Luas Aktual Ground-Truth"></div>
+          </div>
+          <div class="ruler-scale" aria-hidden="true">
+            <span>0%</span>
+            <span>50%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <div id="fcr-gt-compare" class="fcr-delta-line"></div>
+      </section>
+
+      <section class="tele-block">
+        <div class="rail-section-head">
+          <span class="section-index">B</span>
+          <h2 class="rail-heading">Evaluasi Citra Ini</h2>
+        </div>
+        <div id="gt-summary-box"></div>
+      </section>
+
+      <section class="tele-block">
+        <div class="rail-section-head">
+          <span class="section-index">C</span>
+          <h2 class="rail-heading">Tekstur Air: Masked vs Naif GLCM</h2>
+        </div>
+        <div class="table-scroll">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Fitur</th>
+                <th scope="col">Masked</th>
+                <th scope="col">Naif</th>
+              </tr>
+            </thead>
+            <tbody id="glcm-tbody"></tbody>
+          </table>
+        </div>
+        <p id="glcm-bias-note" class="tele-note"></p>
+      </section>
+
+      <section class="tele-block">
+        <div class="rail-section-head">
+          <span class="section-index">D</span>
+          <h2 class="rail-heading">Prapemrosesan &amp; Waktu</h2>
+        </div>
+        <dl class="fr-ledger">
+          <div class="fr-line">
+            <dt>Median Filter</dt>
+            <dd id="metric-fr-med" class="mono-readout">-</dd>
+          </div>
+          <div class="fr-line">
+            <dt>Median + CLAHE</dt>
+            <dd id="metric-fr-clahe" class="mono-readout">-</dd>
+          </div>
+          <div class="fr-line">
+            <dt>Waktu olah lokal</dt>
+            <dd id="runtime-chip" class="mono-readout">-</dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+
+  <div id="lightbox" class="lightbox is-hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-backdrop" data-close-lightbox="true"></div>
+    <div class="lightbox-dialog">
+      <div class="lightbox-head">
+        <h2 id="lightbox-title" class="lightbox-title">Pratinjau Citra</h2>
+        <button id="btn-close-lightbox" type="button" class="btn-outline">Tutup (Esc)</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" class="lightbox-img" alt="">
+      </div>
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
